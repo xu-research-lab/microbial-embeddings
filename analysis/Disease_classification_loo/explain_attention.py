@@ -91,9 +91,10 @@ Reproducing the runs being explained
 Neither ``results_with_SNEs`` run passed ``--keep-ckpt``, so both deleted their
 weights. Retrain what you want to explain first, keeping the checkpoints, under
 a run name of its own so the original results are left alone. The two runs
-differ in more than the task -- lodo was trained with ``--no-linear-branch``,
-``--inner-split disease_loso`` and 32 members -- so each retrain has to repeat
-its own run's flags exactly:
+differ in their training flags -- ``lodo`` uses ``--patience 2``,
+``--inner-split per_disease``, ``--set loss=GroupBalanced+LogitAdjusted``, and
+``--no-linear-branch`` -- so each retrain has to repeat its own run's flags
+exactly:
 
     # disease: only the CRC and IBD folds, so cut the fold list first
     python - <<'PY'
@@ -109,30 +110,12 @@ its own run's flags exactly:
         --run-tsv run_leave_one_study_out_explain.tsv \\
         --run-name results_with_SNEs_ckpt --keep-ckpt
 
-    # lodo: every left-out disease
+    # lodo: every left-out disease (matching run_jobs.sh flags)
     python run_attention_biom_with_SNEs.py --tasks lodo \\
-        --gpus 0 1 2 3 4 5 6 7 --inner-split disease_loso --valid-auc macro \\
-        --n-estimators 32 --report-combiner prob --no-linear-branch \\
-        --run-name results_with_SNEs_ckpt --keep-ckpt
-
-NOTE (lodo): the lodo AUCs reported from
-``Data/loo_all_diseases/results_with_SNEs`` do NOT come from the command
-above. Their result.json files show ``--inner-split per_disease`` (one member
-per training disease, 12 per fold), trained as run
-``results_with_SNEs_test_remove_lowsample`` with
-``--set loss=GroupBalanced+LogitAdjusted --no-linear-branch`` (see
-run_jobs.sh). The existing ``results_with_SNEs_ckpt`` lodo checkpoints are the
-32-member ``disease_loso`` ensemble, so the lodo attributions explain a
-different ensemble from the one scored. To explain the reported one, retrain
-it with --keep-ckpt:
-
-    python run_attention_biom_with_SNEs.py --tasks lodo \\
-        --gpus 0 1 2 3 4 5 6 7 --inner-split per_disease \\
+        --gpus 0 1 2 3 4 5 6 7 --patience 2 --inner-split per_disease \\
         --set loss=GroupBalanced+LogitAdjusted --group-balance-beta 0.5 \\
         --logit-adjust-tau 1 --no-linear-branch --report-combiner prob \\
         --run-name results_with_SNEs_ckpt_per_disease --keep-ckpt
-
-and pass ``--run-name results_with_SNEs_ckpt_per_disease`` here.
 
 Cutting the fold list is safe: a job's ``model_seed`` is ``--ensemble-seed0``
 plus its index among its own fold's members, its ``member_seed`` is
@@ -140,14 +123,6 @@ plus its index among its own fold's members, its ``member_seed`` is
 fold's own training table, so the surviving jobs are bit-for-bit the ones the
 full run produced. Check that by comparing each new results CSV against the
 original one before trusting anything below.
-
-A note on reading the lodo attributions. With ``--no-linear-branch`` the whole
-model is the pooled encoder, and the encoder's first LayerNorm discards the
-abundance magnitude by construction -- see the note in
-``OtuAttentionEncoder``'s docstring, which is deliberate. So the lodo numbers
-say *which taxa are in the sample's top-num_steps*, far more than *how abundant
-they are*. That is a property of the model rather than of this method, but it
-belongs next to the numbers.
 
 Usage
 -----
@@ -157,7 +132,7 @@ Usage
         --diseases CRC IBD --gpus 0 1 2 3 4 5 6 7
 
     python explain_attention.py --task lodo \\
-        --run-name results_with_SNEs_ckpt --gpus 0 1 2 3 4 5 6 7 \\
+        --run-name results_with_SNEs_ckpt_per_disease --gpus 0 1 2 3 4 5 6 7 \\
         --perm-per-disease 0
 
 The permutation explainer is the one thing worth running on its own: it is a

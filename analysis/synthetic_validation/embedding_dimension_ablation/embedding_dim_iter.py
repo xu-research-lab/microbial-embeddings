@@ -1,6 +1,7 @@
 import re
 import os
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 from collections import defaultdict
 
@@ -173,5 +174,4 @@ def main(output_csv_filename="results/plot_dimension.csv"):
 
 
 if __name__ == "__main__":
-    import pandas as pd
     df_plot_summary = main()
