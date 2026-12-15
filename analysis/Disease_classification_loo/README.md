@@ -155,7 +155,6 @@ and section S4 reads `Data/IBD_subtype_data/results_with_SNEs` (SNE ensemble) al
 | Notebook | Purpose |
 |---|---|
 | [`Biomarker_analysis.ipynb`](Biomarker_analysis.ipynb) | In-depth biomarker analysis of the `explain_attention.py` outputs: marker selection, MDS + PERMANOVA, silhouette permutation tests, attention vs LinDA markers, pooled heatmaps. |
-| [`disease_classification_embedding.ipynb`](disease_classification_embedding.ipynb) | Early exploration: weighted-SNE features and RF results for CRC/IBD. |
 
 ## 7. Data organization
 

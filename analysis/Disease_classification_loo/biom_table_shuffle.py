@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Create shuffled SNE or BIOM controls."""
 
+import os
 import pandas as pd
 import argparse
 import random
@@ -21,6 +22,7 @@ def shuffle_biom(input_path, output_path, seed):
         data, table.ids(axis="observation"), table.ids(axis="sample"),
         table.metadata(axis="observation"), table.metadata(axis="sample"),
         table_id=table.table_id, type=table.type)
+    os.makedirs(os.path.dirname(str(output_path)), exist_ok=True)
     with biom.util.biom_open(str(output_path), "w") as handle:
         shuffled.to_hdf5(handle, f"global shuffle (all values); seed={seed}")
 

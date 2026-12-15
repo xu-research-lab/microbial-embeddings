@@ -4,17 +4,16 @@ logger = getLogger(__name__)
 
 
 def set_log_level(level):
-    '''Set the debug level for calour
+    """Set the logging level for membed.
 
-    You can see the logging levels at:
-    https://docs.python.org/3.5/library/logging.html#levels
+    See Python logging levels:
+    https://docs.python.org/3/library/logging.html#logging-levels
 
     Parameters
     ----------
     level : int or str
-        10 for debug, 20 for info, 30 for warn, etc.
-        It is passing to :func:`logging.Logger.setLevel`
-
-    '''
-    logger = getLogger(__package__)
-    logger.setLevel(level.upper())
+        Numeric level (e.g. 10 for debug, 20 for info, 30 for warning) or
+        level name string passed to :meth:`logging.Logger.setLevel`.
+    """
+    pkg_logger = getLogger(__package__)
+    pkg_logger.setLevel(level.upper() if isinstance(level, str) else level)

@@ -1424,18 +1424,10 @@ class OtuAttentionEncoder(nn.Module):
                 nn.Linear(d_model, 1),
             )
 
-        # Linear residual branch: one scalar coefficient per OTU, applied to
-        # the abundance directly. This is the pathway the pooled encoder cannot
-        # express -- mean pooling collapses the per-OTU values into a single
-        # d_model vector, so a coefficient attached to an individual taxon has
-        # nowhere to live. A linear probe on the raw abundances reaches 0.767
-        # on IBD where the pooled representation reaches 0.733, and that gap is
-        # what this branch exists to close.
-        #
-        # A plain Parameter rather than nn.Embedding: Embedding draws its rows
-        # from the RNG on construction, which would shift the stream for every
-        # layer initialized afterwards and stop linear_branch=True/False from
-        # being a clean ablation. torch.zeros consumes no random numbers.
+        # Linear residual branch: one scalar weight per OTU applied directly to
+        # its abundance, complementing the mean-pooled self-attention branch.
+        # Initialized with torch.zeros so construction does not perturb the RNG
+        # stream when toggling linear_branch=True/False.
         self.linear_branch = linear_branch
         if linear_branch:
             self.lin_w = nn.Parameter(torch.zeros(otu_size))
