@@ -1,3 +1,13 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:c00789a6ca8330df34561b01abc35e8ea2cbe2b7a6e4f1957a932f9a74bfe188
-size 230
+disease_group	left_out_disease
+all_disease	AS
+all_disease	BD
+all_disease	CAD
+all_disease	CRC
+all_disease	GD
+all_disease	IBD
+all_disease	IBS
+all_disease	MS
+all_disease	OB
+all_disease	PD
+all_disease	SZ
+all_disease	T2DM

@@ -1,3 +1,4 @@
+import os
 import sys
 import pandas as pd
 import numpy as np
@@ -63,7 +64,8 @@ cos_embed_pick.columns = ["id_1", "id_2", "cosine_dis"]
 tree = dendropy.Tree.get_from_path('../../data/SSURefNR99_1200_slv_138_2_subset.tre', schema='newick')
 pdm = PhyloDM.load_from_dendropy(tree)
 dm = pdm.dm(norm=False)
-labels = pdm.taxa()
+# phylodm 3.x returns dm() rows/cols in sorted taxon order, while taxa() is in tree order.
+labels = sorted(pdm.taxa())
 dm = pd.DataFrame(data=dm, index=labels, columns=labels) 
 dm = dm.loc[df_embedding.index.values, df_embedding.index.values]
 
@@ -104,7 +106,7 @@ g.ax_joint.set_ylim(0, 1)
 cax = g.fig.add_axes([0.92, 0.1, 0.02, 0.8])
 plt.colorbar(hb, cax=cax, label='Log10(Density)')
 sns.kdeplot(x, ax=g.ax_marg_x, fill=True, color='blue', alpha=0.2, bw_method=0.5, gridsize=50)
-sns.kdeplot(y, ax=g.ax_marg_y, fill=True, color='blue', alpha=0.2, bw_method=0.5, gridsize=50, vertical=True)
+sns.kdeplot(y=y, ax=g.ax_marg_y, fill=True, color='blue', alpha=0.2, bw_method=0.5, gridsize=50)
 
 coef = np.polyfit(x, y, 1)
 poly1d_fn = np.poly1d(coef)
@@ -141,6 +143,7 @@ g.ax_joint.set_facecolor('#f0f0f0')
 g.ax_joint.grid(True, linestyle='--', alpha=0.3)
 
 plt.subplots_adjust(right=0.9)
+os.makedirs('Figures', exist_ok=True)
 plt.savefig(f'Figures/Phylo_func_{type}.pdf', format='pdf', dpi=300, bbox_inches='tight', pad_inches=0.1)
 
 
@@ -162,7 +165,7 @@ g.ax_joint.set_xlim(0, 2)
 cax = g.fig.add_axes([0.92, 0.1, 0.02, 0.8])
 plt.colorbar(hb, cax=cax, label='Log10(Density)')
 sns.kdeplot(x, ax=g.ax_marg_x, fill=True, color='blue', alpha=0.2, bw_method=0.5, gridsize=50)
-sns.kdeplot(y, ax=g.ax_marg_y, fill=True, color='blue', alpha=0.2, bw_method=0.5, gridsize=50, vertical=True)
+sns.kdeplot(y=y, ax=g.ax_marg_y, fill=True, color='blue', alpha=0.2, bw_method=0.5, gridsize=50)
 
 coef = np.polyfit(x, y, 1)
 poly1d_fn = np.poly1d(coef)

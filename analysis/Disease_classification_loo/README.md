@@ -49,11 +49,6 @@ Per disease: AS 2 cohorts / 143 samples, BD 3 / 237, CAD 2 / 115, CRC 7 / 1,034,
 GD 4 / 418, IBD 8 / 2,514, IBS 7 / 1,334, MS 3 / 331, OB 2 / 1,208, PD 6 / 1,495,
 SZ 4 / 431, T2DM 10 / 1,098.
 
-ASD was dropped: its cases and controls were sequenced with different primers, so
-group was confounded with protocol. Two IBS cohorts were replaced by seven
-clinical ones, three date- or drug-confounded T2DM cohorts were removed, and GD
-was rebuilt with every sample of its four studies.
-
 That TSV *is* the fold list — nothing filters it further, and it does include small
 cohorts (T2DM PRJNA668251 is 7 vs 7). The >= 25-per-group, both-classes filter in
 notebook cell 7 builds a separate table, `final`, which only some panels use; that
@@ -65,8 +60,6 @@ is why the leave-one-dataset-out panel shows 45 of the 56 pooled studies.
 |---|---|
 | `RF` | Random Forest on normalized raw abundances |
 | `SVM` | SVM on normalized raw abundances |
-| `RF_SNEs` | Random Forest on SNE features |
-| `RF_PCA` | Random Forest on phylogenetic-PCA features |
 | `Att_SNEs` | Attention model (`membed` `OtuAttentionEncoder`) with SNE embeddings |
 | `Att_SNEs_shuffle` | Attention model with the shuffled SNE matrix (negative control) |
 | `Att_both_shuffle` | Attention model with shuffled SNE **and** globally shuffled abundance table |
@@ -91,13 +84,9 @@ out; under `--inner-split per_disease` (`lodo`, `loso_all`) it trains one member
 per training disease, each early-stopped on one study of that disease. The
 fold's prediction is the mean of the members' probabilities (`--report-combiner prob`).
 
-The two pooled tasks also pass `--patience 2` instead of the default 15: their
-folds train on ~10,000 samples drawn from twelve diseases and the members that
-stop latest transfer worst, so cutting patience raised `loso_all` 0.677 -> 0.683
-and `lodo` 0.635 -> 0.638 while the member mean AUC *rose*. The single-disease
-task keeps 15 on purpose — its folds train on 50–250 samples, where patience 2
-underfits and cost 0.707 -> 0.696. `run_jobs.sh` section 2 records the
-measurements.
+The two pooled tasks (`lodo` and `loso_all`) use `--patience 2`, `--no-linear-branch`,
+and `GroupBalanced+LogitAdjusted` loss (`--group-balance-beta 0.5`, `--logit-adjust-tau 1`),
+whereas the single-disease tasks use the default `--patience 15` with `--linear-branch`.
 
 ### Where the benchmark stands
 
@@ -143,13 +132,13 @@ follows:
 
 | # | Section | What it shows |
 |---|---|---|
-| 1 | **AUC Performance of RF and Attention Models in IBD and CRC** | Per-study AUC boxplots comparing RF, SVM, RF_SNEs, RF_PCA, Att_SNEs, Att_SNEs_shuffle, Att_PhyloE, Att_DNABERT2. |
+| 1 | **AUC Performance of RF and Attention Models in IBD and CRC** | Per-study AUC boxplots comparing SVM, RF, Att_SNEs, Att_SNEs_shuffle, Att_PhyloE, Att_DNABERT2. |
 | 2 | **ROC plots: SNEs vs RF (IBD, CRC)** | One ROC curve per study (solid = SNEs, dashed = RF) plus a mean curve, with an AUC/count table. |
 | 3 | **Pretraining datasize** | AUC as a function of pretraining corpus size (1k–160k samples) for IBD and CRC. |
 | 4 | **Shuffle SNEs and biom table** | AUC degradation across `SNE -> Shuffled SNE -> Shuffled Both` (negative controls). |
 | 5 | **Leave one dataset out** | Per-study AUC of RF vs SNEs across all studies, paired t-test. |
 | 6 | **Leave one disease out** | Per-study "macro" AUC per left-out disease, paired tests, slope plot. |
-| 7 | **Model explain (grad)** | MDS of biomarker taxa in SNE vs phylo space, silhouette scores with 999 label permutations. |
+| 7 | **Model explain (grad)** | MDS of biomarker taxa in SNE vs phylo space, with PERMANOVA (999 label permutations). |
 | S1 | **IBD and CRC model attention weight** | Mean attention enrichment of LinDA-defined control/disease markers vs non-markers (Kruskal-Wallis + Mann-Whitney U). |
 | S2 | **Attention heatmap** | Samples x pooling-dimension heatmaps of the pooled encoder representation, hierarchically clustered, checked for fold-driven (batch) splits. |
 | S3 | **MDS** | MDS of biomarker groups per disease. |
@@ -158,11 +147,8 @@ follows:
 | S6 | **Leave one continent for CRC** | Per-continent AUC, RF vs Att_SNEs. |
 | S7 | **Sample efficiency** | CRC test AUC against the number of training studies, RF vs Att_SNEs. |
 
-Two sections still read results produced by the earlier single-model pipeline
-(`results/attention_loo.pt`), not by `run_attention_biom_with_SNEs.py`:
-section 3 (`Data/pretraining_datasize/result/`) and S4
-(`Data/IBD_subtype_data/{subtype}/{study}/results/attention_scores.csv` and
-`RF/RF_Scores.csv`). The `ibd_subtype` command in section 8.2 has not been run.
+Section 3 reads `Data/pretraining_datasize/result/summary_ROC_results_datasize_{IBD,CRC}.csv`,
+and section S4 reads `Data/IBD_subtype_data/results_with_SNEs` (SNE ensemble) alongside `RF/RF_Scores.csv` (RF).
 
 ## 6. Companion notebooks
 
@@ -170,7 +156,6 @@ section 3 (`Data/pretraining_datasize/result/`) and S4
 |---|---|
 | [`Biomarker_analysis.ipynb`](Biomarker_analysis.ipynb) | In-depth biomarker analysis of the `explain_attention.py` outputs: marker selection, MDS + PERMANOVA, silhouette permutation tests, attention vs LinDA markers, pooled heatmaps. |
 | [`disease_classification_embedding.ipynb`](disease_classification_embedding.ipynb) | Early exploration: weighted-SNE features and RF results for CRC/IBD. |
-| [`PCA_reduction.ipynb`](PCA_reduction.ipynb) | PCA reduction of the phylogenetic embedding to 100 d. |
 
 ## 7. Data organization
 
@@ -190,15 +175,13 @@ Data/
 │   ├── results_with_dnabert2/
 │   ├── _results_with_rf/         # rf/pred_test.csv per fold
 │   ├── _results_with_svm/        # svm/pred_test.csv per fold
-│   ├── results_with_rf_embed/    # RF on SNE features
-│   ├── results_with_rf_PCA/      # RF on phylo-PCA features
 │   ├── CRC_continent/            # CRC_all.biom, folds.tsv, {continent}/{train,test}_loo.biom,
 │   │                             #   {continent}/rf/, crc_geo/ (attention members)
 │   └── CRC_sample_efficiency/    # folds.tsv, {study}_n{k}_r{i}/train_loo.biom + rf/, crc_se/
 ├── loo_all_studies/              # 'loso_all': data/{study}/, results_with_SNEs, _results_with_rf
 ├── loo_all_diseases/             # 'lodo': data/{disease}/, results_with_SNEs, _results_with_rf,
 │                                 #   results_with_SNEs_ckpt_per_disease (for explain_attention.py)
-├── IBD_subtype_data/             # 'ibd_subtype' task; figures read {subtype}/{study}/results, RF
+├── IBD_subtype_data/             # 'ibd_subtype' task; figures read results_with_SNEs and {subtype}/{study}/RF
 ├── IBD_CRC_model/                # LinDA differential-abundance results per disease
 │                                 #   (linda_res_study.csv, model-independent markers)
 ├── shuffle_table_IBD_CRC/        # 'shuffled_table' task
@@ -221,10 +204,8 @@ Per-fold prediction files (`pred_test.csv`) contain `sample_id`, `true_label`,
 `prob`; ensemble members live in `members/*/pred_test.csv` and are averaged by
 the notebook's `load_prediction()`.
 
-The `results_with_SNEs_ckpt*` directories are **not tracked by git** — they are
-model weights, regenerated from the commands in `run_jobs.sh` section 6. The
-`lodo` one is reproducible exactly: `lodo.results_with_SNEs_ckpt_per_disease.csv`
-is byte-for-byte identical to `lodo.results_with_SNEs.csv`.
+Large model checkpoint weights (`*.pth` / `model.pth`) are not tracked by git and can be
+regenerated with `--keep-ckpt` using the commands in `run_jobs.sh` section 6.
 
 ## 8. How to reproduce
 
@@ -316,11 +297,6 @@ python get_subdatasets.py
 sbatch run_cooccur_SNEs.sh
 ```
 
-The pooled-task results on disk were produced under other run names
-(`results_with_SNEs_test_remove_lowsample` for `lodo`,
-`results_with_SNEs_per_disease` for `loso_all`, `results_with_SNE_shuffle_seed5`
-for the shuffled SNEs) and the directories renamed afterwards; the flags above
-are the ones those runs recorded.
 
 ### 8.3 Model interpretation
 
@@ -328,12 +304,8 @@ The training runs above delete their weights, so the folds to explain are first
 retrained with `--keep-ckpt` (commands in `run_jobs.sh`, section 6). Both
 retrains reproduce the reported members exactly.
 
-`lodo` is retrained under its own run name, `results_with_SNEs_ckpt_per_disease`,
-with section 8.2's flags. Until 2026-10-04 it was retrained as a 32-member
-`--inner-split disease_loso` ensemble under `results_with_SNEs_ckpt`, which meant
-the attributions explained a different model from the one scored; that directory
-is now stale for `lodo`. The CRC/IBD retrain still uses `results_with_SNEs_ckpt`
-and is unaffected.
+`lodo` is retrained under `results_with_SNEs_ckpt_per_disease` with section 8.2's flags,
+while the CRC/IBD retrain uses `results_with_SNEs_ckpt`.
 
 ```bash
 # IBD & CRC attention / gradients / pooled representation

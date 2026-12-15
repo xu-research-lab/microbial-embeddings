@@ -1,25 +1,40 @@
 #!/bin/bash
-
 #SBATCH --job-name=function_predict
 #SBATCH -N 1
 #SBATCH -n 28
 #SBATCH -p cu
-#SBATCH -w cu03
 #SBATCH --mem=250G
 #SBATCH -o out.out
 #SBATCH -e out.err
 
-module load miniconda/4.9.2
-source activate qiime2-amplicon-2024.2
+set -euo pipefail
 
-queries="data/feces_seq_16S_SLIVA.fasta" ### the OTUs sequence for social niche embedding
+# Optional conda activation when running in a cluster job
+if [[ -n "${CONDA_ENV:-}" ]]; then
+    set +u
+    eval "$(conda shell.bash hook)"
+    conda activate "${CONDA_ENV}"
+    set -u
+fi
 
-### getting 16S sequence from each genome
-### each genome id in data/high_quality_genome.tsv
-barrnap --quiet --threads 4 --outseq dir/16S_${genome_id}.fasta ${genome_id}.fasta 
-cat dir/16S_${genome_id}.fasta > barrnap.fna
+queries="data/feces_seq_16S_SLIVA.fasta"
+database="data/barrnap.fna"
 
-### vsearch global research for mapping the OTUs to genome by similarity 16S sequence
-bash ../../../download_release_data.sh genome_mapping  # fetch data/barrnap.fna from the GitHub Release if missing
-database="data/barrnap.fna" 
-vsearch --usearch_global ${queries} --db ${database} --id 0.99 --blast6out data/vsearch_blast.out
+# If GENOME_DIR is provided (containing *.fasta/*.fna isolate assemblies), predict
+# 16S rRNA genes with barrnap; otherwise fetch pre-extracted barrnap.fna from Release.
+if [[ -n "${GENOME_DIR:-}" ]]; then
+    tmp_dir=$(mktemp -d)
+    trap 'rm -rf "${tmp_dir}"' EXIT
+    : > "${database}"
+    shopt -s nullglob
+    for genome_fa in "${GENOME_DIR}"/*.fasta "${GENOME_DIR}"/*.fna; do
+        genome_id=$(basename "${genome_fa}")
+        genome_id=${genome_id%.*}
+        barrnap --quiet --threads "${CPUS:-4}" --outseq "${tmp_dir}/16S_${genome_id}.fasta" "${genome_fa}"
+        cat "${tmp_dir}/16S_${genome_id}.fasta" >> "${database}"
+    done
+else
+    bash ../../../download_release_data.sh genome_mapping
+fi
+
+vsearch --usearch_global "${queries}" --db "${database}" --id 0.99 --blast6out data/vsearch_blast.out

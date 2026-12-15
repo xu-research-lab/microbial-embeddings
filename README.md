@@ -44,13 +44,13 @@ how to load each format.
 
 We recommend using Conda to manage the environment and dependencies. Complete installation on a machine with 8 threads and 32GB of RAM usually takes around 45 minutes to download the repository (approx. 32GB total size) + 10 minutes for environment setup. Use a conda with the libmamba solver (conda >= 23.10, where it is the default) or mamba/micromamba: conda's older classic solver can spend well over half an hour and ~20 GB of RAM on this environment.
 
-**Platform requirement:** `membed glove-train` (Part 1, Step 4) shells out to the precompiled GloVe binaries bundled in `membed/glove_build/`, which are x86-64 Linux executables with no C source or build step provided. Generating SNEs therefore requires **Linux x86-64**; macOS and ARM machines cannot run the GloVe training step. Part 2 (classification with the provided pre-trained SNEs) is pure Python/PyTorch and runs on any platform.
+**Platform requirement & third-party license:** `membed glove-train` (Part 1, Step 4) shells out to the precompiled Stanford GloVe binaries bundled in `membed/glove_build/` (redistributed under the Apache-2.0 License; see `membed/glove_build/NOTICE` and `membed/glove_build/LICENSE-APACHE-2.0.txt`), which are x86-64 Linux executables. Generating SNEs therefore requires **Linux x86-64**; macOS and ARM machines cannot run the GloVe training step. Part 2 (classification with the provided pre-trained SNEs) is pure Python/PyTorch and runs on any platform.
 
-0. **Clone the repository:**
+0. **Clone the repository (recommended lightweight clone):**
+
+   > **Important:** A plain `git clone` tries to pull all ~32 GB of Git LFS objects up front, which is slow and may fail if Git LFS is missing or hits bandwidth/quota limits. Always skip LFS smudging during clone and fetch only the data files you need in step 2. All code, notebooks, and small TSV fold lists are stored in regular Git and work immediately after cloning.
 
    ```bash
-   # GIT_LFS_SKIP_SMUDGE=1 keeps the clone from failing when Git LFS is not installed yet;
-   # the large data/ files are fetched in step 2.
    GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/xu-research-lab/microbial-embeddings.git
    cd microbial-embeddings
    ```
@@ -78,7 +78,10 @@ We recommend using Conda to manage the environment and dependencies. Complete in
 
    ```bash
    git lfs install --local
-   git lfs pull
+   # Option A: fetch only specific large files needed for your task (recommended)
+   git lfs pull --include="data/social_niche_embedding_100.txt,data/gut_pretraining.biom"
+   # Option B: fetch the entire data/ directory
+   # git lfs pull --include="data/*"
    # Self-check: this should report approx. 164M; a 134-byte file means LFS did not take effect
    ls -lh data/gut_pretraining.biom
    ```

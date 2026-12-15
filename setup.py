@@ -23,8 +23,8 @@ setup_requirements = ['pytest-runner', ]
 test_requirements = ['pytest>=3', ]
 
 setup(
-    author="microbial language model team",
-    author_email='zhuzhengnong@xbiome.com',
+    author="Xu Research Lab",
+    author_email='zhenjiang.xu@gmail.com',
     python_requires='>=3.9',
     classifiers=[
         'Development Status :: 5 - Production/Stable',
@@ -52,7 +52,7 @@ setup(
     packages=find_packages(include=['membed', 'membed.*']),
     test_suite='tests',
     tests_require=test_requirements,
-    url='',
+    url='https://github.com/xu-research-lab/microbial-embeddings',
     version='1.0.0',
     zip_safe=False,
 )

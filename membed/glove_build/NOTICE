@@ -1,0 +1,10 @@
+Third-Party Software Notice — Stanford GloVe Binaries
+=====================================================
+
+The precompiled executables in `membed/glove_build/` (`vocab_count`,
+`cooccur`, `shuffle`, and `glove`) are built from Stanford GloVe
+(https://github.com/stanfordnlp/GloVe), Copyright (c) 2014 The Board of
+Trustees of The Leland Stanford Junior University.
+
+These binaries are redistributed under the terms of the Apache License,
+Version 2.0 (see `LICENSE-APACHE-2.0.txt` in this directory).
